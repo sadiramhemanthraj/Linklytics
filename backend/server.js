@@ -7,8 +7,26 @@ const urlRoutes = require("./routes/url-routes");
 
 const app = express();
 
-// Middleware
-app.use(cors());
+const allowedOrigins = new Set(
+  (process.env.CORS_ORIGINS || "http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+
+      const error = new Error("Origin not allowed by CORS");
+      error.statusCode = 403;
+      callback(error);
+    },
+  })
+);
 app.use(express.json());
 
 // URL Routes
@@ -27,6 +45,36 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  const errorStatus = error.statusCode || error.status;
+  const isClientError =
+    Number.isInteger(errorStatus) && errorStatus >= 400 && errorStatus < 500;
+  const statusCode = isClientError ? errorStatus : 500;
+
+  if (statusCode === 500) {
+    console.error("Request failed:", error);
+  }
+
+  if (error.retryAfterSeconds) {
+    res.set("Retry-After", String(error.retryAfterSeconds));
+  }
+
+  const message =
+    statusCode === 403
+      ? "Origin not allowed"
+      : statusCode === 429
+        ? "Too many URL creation requests. Please try again later."
+        : statusCode === 400
+          ? "Invalid request"
+          : statusCode === 413
+            ? "Request body is too large"
+            : error.publicMessage || "Server error";
+
+  res.status(statusCode).json({ message });
+});
+
 // Connect MongoDB and start server
 const PORT = process.env.PORT || 5000;
 
@@ -41,4 +89,5 @@ mongoose
   })
   .catch((error) => {
     console.error("MongoDB Connection Failed:", error.message);
+    process.exitCode = 1;
   });

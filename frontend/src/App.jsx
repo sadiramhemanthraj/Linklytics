@@ -3,6 +3,14 @@ import "./App.css";
 
 const API = "http://localhost:5000/api/urls";
 
+async function requestAnalytics(signal) {
+  const response = await fetch(API, { signal });
+  if (!response.ok) {
+    throw new Error("Failed to fetch analytics");
+  }
+  return response.json();
+}
+
 function App() {
   const [originalUrl, setOriginalUrl] = useState("");
   const [shortUrl, setShortUrl] = useState("");
@@ -20,14 +28,7 @@ function App() {
   // Fetch analytics from backend
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch(API);
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch analytics");
-      }
-
-      const data = await response.json();
-      setAnalytics(data);
+      setAnalytics(await requestAnalytics());
       setAnalyticsError("");
     } catch {
       setAnalyticsError("Unable to load analytics");
@@ -35,7 +36,21 @@ function App() {
   };
 
   useEffect(() => {
-    fetchAnalytics();
+    const controller = new AbortController();
+    requestAnalytics(controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setAnalytics(data);
+          setAnalyticsError("");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setAnalyticsError("Unable to load analytics");
+        }
+      });
+
+    return () => controller.abort();
   }, []);
 
   // Create short URL
