@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import "./App.css";
 
-const API = "http://localhost:5000/api/urls";
+const API = (import.meta.env.VITE_API_URL || "http://localhost:5000/api/urls")
+  .replace(/\/+$/, "");
 
 async function requestAnalytics(signal) {
   const response = await fetch(API, { signal });

@@ -113,7 +113,7 @@ Create a `.env` file inside the backend folder.
 ```env
 PORT=5000
 MONGO_URI=your_mongodb_connection_string
-FRONTEND_ORIGIN=http://localhost:5173
+CORS_ORIGINS=http://localhost:5173
 ```
 
 Never commit database credentials or environment files to GitHub.
@@ -138,6 +138,10 @@ npm run dev
 
 Frontend URL: http://localhost:5173
 
+The frontend uses `http://localhost:5000/api/urls` by default. To use a
+different backend, set the Vite environment variable `VITE_API_URL` to the
+backend URL ending in `/api/urls`.
+
 ## API Endpoints
 
 | Method | Endpoint | Description |
@@ -161,8 +165,7 @@ Frontend URL: http://localhost:5173
 The backend hardening work focused on:
 
 - HTTP and HTTPS URL validation.
-- URL normalization and length restrictions.
-- Rejection of embedded URL credentials.
+- URL normalization.
 - Improved random short-code generation.
 - Duplicate-key collision handling.
 - Configurable CORS restrictions.
@@ -201,9 +204,13 @@ npm run build --prefix frontend
 | Click tracking | Manually passed |
 | Invalid URL handling | Manually passed |
 | Database persistence | Manually passed |
-| Backend automated tests | 7/7 reported by CodeZero |
-| Frontend lint | Passed as reported by CodeZero |
+| Backend automated tests | 7/7 independently verified |
+| Frontend lint | Independently verified – passed |
 | Frontend production build | Independently verified |
+
+Automated backend tests currently cover URL normalization/validation,
+short-code collision retries, and rate-limiter behavior. They do not yet cover
+API route behavior, CORS, redirects, or database click-count updates.
 
 ## AI-Assisted Development Using CodeZero
 
@@ -239,7 +246,7 @@ CodeZero was used during development to analyze the repository, identify securit
 ![Dashboard](screenshots/dashboard.png)
 
 ### URL Shortening
-![URL Shortening](screenshots/url-shortening.png)
+![URL Shortening](screenshots/urls-shortening.png)
 
 ### Input Validation
 ![Input Validation](screenshots/validation.png)
